@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.kisgecesi'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.kisgecesi'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0'
+    }
+    // Sabit imza: her yeni sürüm eskisinin üstüne kurulur, kayıtlar (bahçe, kiler, görevler) silinmez.
+    signingConfigs {
+        fixed {
+            storeFile file('../kisgecesi.keystore')
+            storePassword 'kisgecesi-app'
+            keyAlias 'kisgecesi'
+            keyPassword 'kisgecesi-app'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.fixed }
+        debug { signingConfig signingConfigs.fixed }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
