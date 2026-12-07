@@ -1,0 +1,36 @@
+name: Usta Tezgâhı APK derle
+on:
+  push:
+    branches: [usta-tezgahi]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Derle
+        run: gradle --no-daemon assembleRelease
+      - name: APK adını düzelt
+        run: cp app/build/outputs/apk/release/app-release.apk usta-tezgahi.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usta-tezgahi-apk
+          path: usta-tezgahi.apk
+      - name: İndirme sayfasına koy
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: usta-tezgahi-son
+          target_commitish: usta-tezgahi
+          name: Usta Tezgâhı (son sürüm)
+          body: Telefona indirip kur. Eski sürümün üstüne kurulur, ilerleme silinmez.
+          files: usta-tezgahi.apk
+          make_latest: false
