@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Altıgen somun + tornavida: uyarlanabilir simgenin ön katmanı (108dp tuval, güvenli alan ortadaki 66dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M76,54L65,73L43,73L32,54L43,35L65,35Z"
+        android:strokeColor="#D9B23A" android:strokeWidth="7" android:strokeLineJoin="round" />
+    <path android:pathData="M49,59L74,34"
+        android:strokeColor="#1B1A1F" android:strokeWidth="9" android:strokeLineCap="round" />
+    <path android:pathData="M49,59L74,34"
+        android:strokeColor="#ECE5D3" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    <path android:pathData="M34,74L49,59"
+        android:strokeColor="#1B1A1F" android:strokeWidth="14" android:strokeLineCap="round" />
+    <path android:pathData="M34,74L49,59"
+        android:strokeColor="#C8553A" android:strokeWidth="9.5" android:strokeLineCap="round" />
+</vector>
