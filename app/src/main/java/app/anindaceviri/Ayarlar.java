@@ -3,7 +3,7 @@ package app.anindaceviri;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Kalıcı ayarlar: oyunun (kaynak) dili. Hedef dil her zaman Türkçe. */
+/** Kalıcı ayarlar: oyunun (kaynak) dili ve internet çevirisi. Hedef dil her zaman Türkçe. */
 final class Ayarlar {
     static final String[] KODLAR = {"en", "de", "fr", "es", "it", "pt"};
     static final String[] ADLAR = {"İngilizce", "Almanca", "Fransızca", "İspanyolca", "İtalyanca", "Portekizce"};
@@ -25,5 +25,18 @@ final class Ayarlar {
 
     static String kaynakDil(Context c) {
         return KODLAR[dilSirasi(c)];
+    }
+
+    /** İnternet çevirisi açık mı? (Daha kaliteli; kapalıyken her şey telefonun içinde kalır.) */
+    static boolean cevrimici(Context c) {
+        return p(c).getBoolean("cevrimici", true);
+    }
+
+    static void cevrimiciYaz(Context c, boolean acik) {
+        p(c).edit().putBoolean("cevrimici", acik).apply();
+    }
+
+    static String bellekDosyasi(String dil) {
+        return "bellek-" + dil + ".tsv";
     }
 }

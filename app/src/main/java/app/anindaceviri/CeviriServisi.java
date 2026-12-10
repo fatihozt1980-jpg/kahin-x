@@ -45,13 +45,17 @@ import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
+import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Arka planda çalışan çeviri servisi: ekranı yakalar, yazıyı okur, çevirir ve kutuları çizer.
+ * Çeviri sırasını (sözlük, bellek, internet, telefon içi) Cevirici yürütür.
  * Neyin ne zaman okunup çevrileceğine Motor karar verir; bu sınıf telefon tarafını sağlar.
  */
 public class CeviriServisi extends Service {
@@ -61,6 +65,8 @@ public class CeviriServisi extends Service {
     static final String EK_VERI = "veri";
     /** Ana ekranın durumu göstermesi için. */
     static volatile boolean calisiyor = false;
+    /** Çalışan çevirici (ana ekran hangi çevirinin kullanıldığını buradan okur). */
+    static volatile Cevirici etkin;
 
     private static final String TAG = "AnindaCeviri";
     private static final String KANAL = "ceviri";
@@ -87,6 +93,7 @@ public class CeviriServisi extends Service {
 
     private TextRecognizer tanici;
     private Translator cevirmen;
+    private Cevirici cevirici;
 
     private KatmanGorunumu katman;
     private BalonGorunumu balon;
@@ -162,6 +169,14 @@ public class CeviriServisi extends Service {
                 .build());
         // Ana ekran zaten indirdi; burada yalnızca emniyet için (inmişse hemen döner).
         cevirmen.downloadModelIfNeeded(new DownloadConditions.Builder().build());
+        String dil = Ayarlar.kaynakDil(this);
+        cevirici = new Cevirici(dil, new File(getFilesDir(), Ayarlar.bellekDosyasi(dil)), new HttpAg(),
+                metin -> {
+                    Translator c = cevirmen;
+                    if (c == null) throw new IllegalStateException("çevirmen kapalı");
+                    return Tasks.await(c.translate(metin), 8, TimeUnit.SECONDS);
+                }, Ayarlar.cevrimici(this));
+        etkin = cevirici;
 
         motor.olc();
         motor.yakalamaKur();
@@ -281,10 +296,20 @@ public class CeviriServisi extends Service {
         }
 
         @Override
-        String cevir(String metin) throws Exception {
-            Translator c = cevirmen;
-            if (c == null) throw new IllegalStateException("çevirmen kapalı");
-            return Tasks.await(c.translate(metin), 8, TimeUnit.SECONDS);
+        String cevir(String metin) {
+            return topluCevir(Collections.singletonList(metin)).get(metin);
+        }
+
+        @Override
+        HashMap<String, String> topluCevir(List<String> metinler) {
+            Cevirici c = cevirici;
+            return c == null ? new HashMap<String, String>() : c.cevir(metinler);
+        }
+
+        @Override
+        boolean kalici(String metin) {
+            Cevirici c = cevirici;
+            return c == null || c.kalici(metin);
         }
 
         @Override
@@ -500,6 +525,7 @@ public class CeviriServisi extends Service {
         motor.bitti = true;
         motor.aktif = false;
         calisiyor = false;
+        etkin = null;
         ana.removeCallbacksAndMessages(null);
         if (isci != null) isci.removeCallbacksAndMessages(null);
         try {

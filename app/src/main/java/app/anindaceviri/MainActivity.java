@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -33,8 +34,9 @@ public class MainActivity extends Activity {
 
     private final Handler el = new Handler(Looper.getMainLooper());
     private TextView durum;
-    private Button baslat, izin;
+    private Button baslat, izin, temizle;
     private Spinner dil;
+    private CheckBox cevrimici;
     private boolean hazirlaniyor;
 
     private final Runnable yenile = new Runnable() {
@@ -69,6 +71,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        cevrimici = findViewById(R.id.cevrimici);
+        cevrimici.setChecked(Ayarlar.cevrimici(this));
+        cevrimici.setOnCheckedChangeListener((d, acik) -> Ayarlar.cevrimiciYaz(this, acik));
+        temizle = findViewById(R.id.temizle);
+        temizle.setOnClickListener(v -> bellegiTemizle());
+
         izin.setOnClickListener(v -> izinIste());
         baslat.setOnClickListener(v -> baslatTikla());
 
@@ -96,11 +104,15 @@ public class MainActivity extends Activity {
         boolean calisiyor = CeviriServisi.calisiyor;
         izin.setVisibility(ustte ? View.GONE : View.VISIBLE);
         dil.setEnabled(!calisiyor && !hazirlaniyor);
+        cevrimici.setEnabled(!calisiyor && !hazirlaniyor);
+        temizle.setEnabled(!calisiyor && !hazirlaniyor);
         baslat.setEnabled(!hazirlaniyor);
         if (calisiyor) {
             baslat.setText(R.string.durdur);
             baslat.setBackgroundResource(R.drawable.dugme_dur);
-            durum.setText(R.string.durum_calisiyor);
+            Cevirici c = CeviriServisi.etkin;
+            String s = getString(R.string.durum_calisiyor);
+            durum.setText(c == null ? s : s + "\n\n" + c.durum());
         } else if (hazirlaniyor) {
             baslat.setText(R.string.hazirlaniyor);
             baslat.setBackgroundResource(R.drawable.dugme);
@@ -138,7 +150,8 @@ public class MainActivity extends Activity {
         if (hazirlaniyor) return;
         hazirlaniyor = true;
         guncelle();
-        // Dil paketi telefonda yoksa bir kez indirilir (yaklaşık 30 MB); sonrası internetsiz çalışır.
+        // Dil paketi telefonda yoksa bir kez indirilir (yaklaşık 30 MB). İnternet çevirisi açık olsa da
+        // gerekir: internet kesilirse ya da istek reddedilirse çeviri telefonun içinde sürer.
         final Translator t = Translation.getClient(new TranslatorOptions.Builder()
                 .setSourceLanguage(Ayarlar.kaynakDil(this))
                 .setTargetLanguage(TranslateLanguage.TURKISH)
@@ -156,6 +169,17 @@ public class MainActivity extends Activity {
                     guncelle();
                     Toast.makeText(this, R.string.paket_inmedi, Toast.LENGTH_LONG).show();
                 });
+    }
+
+    /** Kayıtlı internet çevirilerini siler (yanlış çeviri ezberlendiyse). */
+    private void bellegiTemizle() {
+        if (CeviriServisi.calisiyor) return;
+        boolean silindi = false;
+        for (String kod : Ayarlar.KODLAR) {
+            java.io.File f = new java.io.File(getFilesDir(), Ayarlar.bellekDosyasi(kod));
+            if (f.isFile() && f.delete()) silindi = true;
+        }
+        Toast.makeText(this, silindi ? R.string.bellek_silindi : R.string.bellek_bos, Toast.LENGTH_SHORT).show();
     }
 
     private static void kapat(Translator t) {

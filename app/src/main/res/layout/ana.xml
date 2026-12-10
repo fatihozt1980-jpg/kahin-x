@@ -72,6 +72,27 @@
             android:background="@drawable/kart"
             android:popupBackground="@drawable/kart" />
 
+        <CheckBox
+            android:id="@+id/cevrimici"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:buttonTint="@color/yazi"
+            android:minHeight="48dp"
+            android:paddingLeft="6dp"
+            android:text="@string/cevrimici"
+            android:textColor="@color/yazi"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/cevrimici_aciklama"
+            android:textColor="@color/soluk"
+            android:textSize="13sp" />
+
         <Button
             android:id="@+id/baslat"
             android:layout_width="match_parent"
@@ -84,6 +105,21 @@
             android:textColor="#FFFFFF"
             android:textSize="19sp"
             android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/temizle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/dugme_ikincil"
+            android:minHeight="48dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/bellek_temizle"
+            android:textAllCaps="false"
+            android:textColor="@color/yazi"
+            android:textSize="14sp" />
 
         <TextView
             android:layout_width="match_parent"

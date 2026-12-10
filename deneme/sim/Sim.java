@@ -151,6 +151,19 @@ public class Sim {
 
         @Override String cevir(String m) { t += 40; ceviriSayisi++; return m.startsWith("#") ? m : "tr " + m.toLowerCase(); }
 
+        boolean toplu, ceviriYok;      // toplu: internet çevirisi gibi, istek başına 300 ms
+        int topluCagri;
+        final java.util.Set<String> gecici = new java.util.HashSet<>();
+        @Override java.util.HashMap<String, String> topluCevir(List<String> ms) {
+            if (!toplu) return super.topluCevir(ms);
+            topluCagri++; t += 300;
+            java.util.HashMap<String, String> s = new java.util.HashMap<>();
+            if (ceviriYok) return s;
+            for (String m : ms) { ceviriSayisi++; s.put(m, m.startsWith("#") ? m : "tr " + m.toLowerCase()); }
+            return s;
+        }
+        @Override boolean kalici(String m) { return !gecici.contains(m); }
+
         @Override Etiket etiketKur(String kaynak, String ceviri, Rect alan, boolean tekSatir, float satirY, int arka, int yazi) {
             Rect c = new Rect(alan.left - 3, alan.top - 3, alan.right + 3, alan.bottom + 3 + etiketBuyume);
             return new Etiket(kaynak, ceviri, c, arka, yazi, 3, null);
@@ -385,6 +398,50 @@ public class Sim {
         yeniAn = -1; for (String s : d.gunluk) if (s.contains("The king")) { yeniAn = Long.parseLong(s.trim().split(" ")[0]); break; }
         bekle(yeniAn > 0 && yeniAn - 8000 <= 3000, "yeni cümle " + (yeniAn - 8000) + " ms sonra çevrildi");
         bekle(d.etiketler.size() == 1 && d.gosterSayisi - cizimOnce <= 4, "sonrasında titreme yok (çizim " + d.gosterSayisi + ")");
+
+        // 18) Menü: çok yazı tek istekte çevriliyor
+        baslik("18. On yazılı menü, çeviri istek başına 300 ms (internet çevirisi)");
+        d = new Dunya();
+        d.toplu = true;
+        String[] menu = {"Start Journey", "Load Journey", "Game Options", "Sound Volume", "Buy Diamonds", "Daily Bonus", "Hall of Fame", "Invite Friends", "Send Feedback", "Leave Village"};
+        for (int i = 0; i < menu.length; i++) d.yazilar.add(new Yazi("m" + i, menu[i], new Rect(120, 80 + i * 70, 420, 120 + i * 70)));
+        d.aktif = true; d.kos(15000); dok(d); tum.add(d);
+        bekle(d.etiketler.size() == 10, "on yazının onu da çevrildi (" + d.etiketler.size() + ")");
+        bekle(d.topluCagri == 1, "hepsi tek istekte gitti (" + d.topluCagri + " istek)");
+        ilk = Long.parseLong(d.gunluk.get(0).trim().split(" ")[0]);
+        bekle(ilk <= 1300, "menü " + ilk + " ms içinde Türkçe oldu");
+        bekle(d.gosterSayisi <= 2, "kutular tek seferde geldi (çizim " + d.gosterSayisi + ")");
+
+        // 19) Çeviri bir süre yanıt vermiyor, sonra geliyor (ekran hiç değişmeden)
+        baslik("19. Çeviri ilk 5 saniye yanıt vermiyor, ekran durağan");
+        d = new Dunya();
+        d.toplu = true; d.ceviriYok = true;
+        d.yazilar.add(dugme()); d.yazilar.add(paragraf("Welcome traveler, the road ahead is long."));
+        d.olaylar.put(5000L, w -> w.ceviriYok = false);
+        d.aktif = true; d.kos(4900);
+        bekle(d.etiketler.isEmpty(), "çeviri yokken kutu çizilmedi");
+        bekle(d.okumaSayisi <= 6, "boşuna okuma sınırlı (5 sn'de " + d.okumaSayisi + ")");
+        d.kos(15000); dok(d); tum.add(d);
+        bekle(d.etiketler.size() == 2, "çeviri dönünce ekran değişmeden kutular geldi: " + d.ozet());
+        long gelAn = -1; for (String s : d.gunluk) if (s.contains("Start Game")) { gelAn = Long.parseLong(s.trim().split(" ")[0]); break; }
+        bekle(gelAn > 0 && gelAn - 5000 <= 2500, "döndükten " + (gelAn - 5000) + " ms sonra geldi");
+        int sonOkuma = d.okumaSayisi; d.kos(25000);
+        bekle(d.okumaSayisi - sonOkuma <= 1, "sonrasında boşuna okuma yok");
+
+        // 20) Geçici (telefon içi) çeviri: saklanmaz, yazı yeniden çıkınca yeniden istenir
+        baslik("20. Geçici çeviri saklanmıyor: diyalog kapanıp aynı cümleyle yeniden açılıyor");
+        d = new Dunya();
+        d.toplu = true;
+        final Yazi p20 = paragraf("Welcome traveler, the road ahead is long."); d.yazilar.add(p20);
+        d.gecici.add(p20.metin);
+        d.olaylar.put(4000L, w -> p20.var = false);
+        d.olaylar.put(7000L, w -> { p20.var = true; w.gecici.clear(); });
+        d.aktif = true; d.kos(3900);
+        bekle(d.etiketler.size() == 1 && d.topluCagri == 1, "geçici çeviri de kutu olarak gösterildi");
+        d.kos(15000); dok(d); tum.add(d);
+        bekle(d.etiketler.size() == 1 && d.topluCagri == 2, "yazı yeniden çıkınca çeviri yeniden istendi (" + d.topluCagri + " istek)");
+        int cagri = d.topluCagri; p20.var = false; d.dunyaSurum++; d.kos(18000); p20.var = true; d.dunyaSurum++; d.kos(25000);
+        bekle(d.etiketler.size() == 1 && d.topluCagri == cagri, "kalıcı olduktan sonra yeniden istenmedi");
 
         // 9) Kendi çevirisini yeniden çevirmiyor
         baslik("9. Hiçbir senaryoda kendi çevirimizi çevirmedik mi?");

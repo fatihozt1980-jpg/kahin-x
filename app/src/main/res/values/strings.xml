@@ -4,6 +4,11 @@
     <string name="alt">Oyundaki ve uygulamalardaki yabancı yazıyı ekranda Türkçeye çevirir.</string>
     <string name="dil_baslik">Oyunun dili (değiştirmek için dokun)</string>
     <string name="izin_ver">Önce izin ver: diğer uygulamaların üstünde göster</string>
+    <string name="cevrimici">İnternet çevirisi (daha kaliteli)</string>
+    <string name="cevrimici_aciklama">Açıkken ekrandan okunan yazılar çeviri için Google\'a gönderilir (ekran görüntüsü değil, yalnızca yazı). İnternet yoksa ya da Google reddederse çeviri telefonun içinde sürer. Kapatırsan hiçbir şey telefondan çıkmaz ama çeviri kalitesi düşer.</string>
+    <string name="bellek_temizle">Çeviri belleğini temizle</string>
+    <string name="bellek_silindi">Çeviri belleği temizlendi.</string>
+    <string name="bellek_bos">Bellekte kayıtlı çeviri yok.</string>
     <string name="baslat">BAŞLAT</string>
     <string name="durdur">DURDUR</string>
     <string name="hazirlaniyor">Hazırlanıyor…</string>
@@ -18,5 +23,5 @@
     <string name="nasil_baslik">Nasıl kullanılır</string>
     <string name="nasil">1. BAŞLAT düğmesine bas, çıkan ekran paylaşımı sorusunu onayla.\n2. Oyunu aç.\n3. Ekrandaki Ç baloncuğuna dokun. Yeşil olunca çeviri açıktır; yazılar kendiliğinden Türkçeye döner.\n4. Kapatmak için baloncuğa tekrar dokun.\n5. Baloncuk yolunu kesiyorsa sürükleyip başka yere taşı.\n6. Tamamen kapatmak için baloncuğa uzun bas ya da bildirimdeki Durdur düğmesini kullan.</string>
     <string name="not_baslik">Bilmen gerekenler</string>
-    <string name="notlar">• Çeviri, yazı ekranda durduktan yaklaşık bir saniye sonra gelir.\n• Çeviri telefonun içinde yapılır; ekran görüntüsü hiçbir yere gönderilmez.\n• Süslü, el yazısı gibi fontlarda okuma hata yapabilir.\n• Bazı oyunlar ekran yakalamayı engeller; onlarda çalışmaz.\n• Açıkken pil biraz daha hızlı biter. İşin bitince kapat.</string>
+    <string name="notlar">• Çeviri, yazı ekranda durduktan yaklaşık bir saniye sonra gelir.\n• Ekran görüntüsü hiçbir yere gönderilmez. İnternet çevirisi açıksa okunan yazılar Google\'a gider; baloncuk yeşilken mesaj, banka gibi uygulamalara geçme ya da önce baloncuğa dokunup çeviriyi kapat.\n• Çevrilen yazılar telefonda saklanır; aynı yazı yeniden çıkınca internete gidilmez, oyun oynandıkça çeviri hızlanır.\n• Menü, Kaydet, Devam et gibi kısa oyun terimleri hazır sözlükten çevrilir.\n• Süslü, el yazısı gibi fontlarda okuma hata yapabilir.\n• Bazı oyunlar ekran yakalamayı engeller; onlarda çalışmaz.\n• Açıkken pil biraz daha hızlı biter. İşin bitince kapat.</string>
 </resources>

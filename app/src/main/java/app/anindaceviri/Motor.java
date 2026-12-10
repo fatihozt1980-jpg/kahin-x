@@ -34,6 +34,8 @@ abstract class Motor {
     /** Değişim ölçümü için ekran görüntüsü bu oranda küçültülür. */
     static final int KUCULT = 6;
     static final int AZAMI_ETIKET = 80;
+    /** Tek seferde çeviriye gönderilecek en fazla yazı ve harf. */
+    static final int TOPLU_ADET = 12, TOPLU_HARF = 900;
 
     // --- platformun doldurduğu değerler ---
     volatile int ekranW, ekranH;
@@ -86,6 +88,29 @@ abstract class Motor {
 
     /** Bir yazıyı Türkçeye çevirir. */
     abstract String cevir(String metin) throws Exception;
+
+    /**
+     * Birkaç yazıyı tek seferde çevirir (internet çevirisinde tek istek). Çevrilemeyen yazı sonuçta
+     * bulunmaz. Varsayılan: tek tek çevirir.
+     */
+    HashMap<String, String> topluCevir(List<String> metinler) {
+        HashMap<String, String> sonuc = new HashMap<>();
+        for (String m : metinler) {
+            if (!aktif || bitti) break;
+            try {
+                String c = cevir(m);
+                if (c != null) sonuc.put(m, c);
+            } catch (Exception e) {
+                Log.w(TAG, "çeviri", e);
+            }
+        }
+        return sonuc;
+    }
+
+    /** Bu yazının çevirisi oturum boyunca saklansın mı? (Geçici çeviri sonra yeniden istenir.) */
+    boolean kalici(String metin) {
+        return true;
+    }
 
     /** Güncel kutu listesini ekrana çizer. */
     abstract void goster(ArrayList<Etiket> kopya);
@@ -312,29 +337,65 @@ abstract class Motor {
         Collections.sort(adaylar, (a1, a2) -> Long.compare(a2.buyukluk, a1.buyukluk));
         HashMap<String, Rect> buTur = new HashMap<>();
         ArrayList<Etiket> yeniler = new ArrayList<>();
-        boolean onayBekleyen = false;
-        int yeniCeviri = 0, sonGonderim = 0;
-        for (Aday a : adaylar) {
+        HashMap<String, String> taze = new HashMap<>();
+        HashSet<String> denenen = new HashSet<>();
+        boolean onayBekleyen = false, cevrilemedi = false;
+        for (int i = 0; i < adaylar.size(); i++) {
+            Aday a = adaylar.get(i);
             if (!aktif || bitti) break;
             buTur.put(a.metin, a.alan);
             String ceviri = onbellek.get(a.metin);
+            if (ceviri == null) ceviri = taze.get(a.metin);
             if (ceviri == null) {
                 // Ekran hareketliyken ilk kez görülen yazı: iki turda aynı okunursa çevir.
                 if (!sakin && !gorulen.containsKey(a.metin)) {
                     onayBekleyen = true;
                     continue;
                 }
-                try {
-                    ceviri = cevir(a.metin);
-                } catch (Exception e) {
-                    Log.w(TAG, "çeviri", e);
+                if (denenen.contains(a.metin)) {
+                    cevrilemedi = true;
                     continue;
                 }
-                if (ceviri == null) continue;
-                ceviri = Metin.duzelt(ceviri);
-                if (onbellek.size() > 4000) onbellek.clear();
-                onbellek.put(a.metin, ceviri);
-                yeniCeviri++;
+                // Bu yazıyla birlikte sıradaki çevrilmemiş yazıları da topla: hepsi tek seferde çevrilir.
+                ArrayList<String> parca = new ArrayList<>();
+                int harf = 0;
+                for (int j = i; j < adaylar.size() && parca.size() < TOPLU_ADET; j++) {
+                    String m = adaylar.get(j).metin;
+                    if (onbellek.containsKey(m) || denenen.contains(m)) continue;
+                    if (!sakin && !gorulen.containsKey(m)) continue;
+                    if (!parca.isEmpty() && harf + m.length() > TOPLU_HARF) break;
+                    parca.add(m);
+                    denenen.add(m);
+                    harf += m.length();
+                }
+                // Çeviri zaman alabilir: hazır olan kutuları beklemeden göster.
+                if (!yeniler.isEmpty()) {
+                    if (dogrulaEkle(yeniler, okunan)) degisti = true;
+                    else if (degisti) katmanGonder();
+                }
+                HashMap<String, String> sonuc;
+                try {
+                    sonuc = topluCevir(parca);
+                } catch (Exception e) {
+                    Log.w(TAG, "çeviri", e);
+                    sonuc = null;
+                }
+                if (sonuc != null) {
+                    for (java.util.Map.Entry<String, String> s : sonuc.entrySet()) {
+                        if (s.getValue() == null) continue;
+                        String c = Metin.duzelt(s.getValue());
+                        taze.put(s.getKey(), c);
+                        if (kalici(s.getKey())) {
+                            if (onbellek.size() > 4000) onbellek.clear();
+                            onbellek.put(s.getKey(), c);
+                        }
+                    }
+                }
+                ceviri = taze.get(a.metin);
+                if (ceviri == null) {
+                    cevrilemedi = true;
+                    continue;
+                }
             }
             // Çeviri özgünüyle aynıysa (özel ad, kısaltma) kutu çizmeye gerek yok.
             if (ceviri.isEmpty() || Metin.yalin(ceviri).equals(Metin.yalin(a.metin))) continue;
@@ -344,15 +405,10 @@ abstract class Motor {
             yeni.yerinde = eskiYer != null && Math.abs(eskiYer.left - a.alan.left) <= 10
                     && Math.abs(eskiYer.top - a.alan.top) <= 10;
             yeniler.add(yeni);
-            // İlk seferde çeviri uzun sürebilir: hazır olanları beklemeden göster.
-            if (yeniCeviri - sonGonderim >= 3) {
-                sonGonderim = yeniCeviri;
-                if (dogrulaEkle(yeniler, okunan)) degisti = true;
-                else if (degisti) katmanGonder();
-            }
         }
         gorulen = buTur;
-        if (onayBekleyen) bekleyen = true;
+        // Çevrilemeyen yazı kaldıysa (çeviri o an yanıt vermedi) ekran değişmese de yeniden dene.
+        if (onayBekleyen || cevrilemedi) bekleyen = true;
         if (dogrulaEkle(yeniler, okunan)) degisti = true;
         else if (degisti) katmanGonder();
         bosGecis = degisti ? 0 : bosGecis + 1;
